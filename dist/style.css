@@ -172,3 +172,100 @@ main:has(aside:not([hidden])) #scroll{bottom:0}
 .countGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .countGrid button{font-size:16px;min-height:44px}
 .list .template canvas{max-height:210px;object-fit:contain}
+
+/* Workspace colors stay outside the canvas renderer. */
+:root{
+ --surface:#fff;--workspace:#f4f4f7;--dot:#d6d6dd;--hover:#f1f1f5;--tint:#fff0eb;
+ --faint:#f8f8fa;--ink:#232229;--muted:#666571;--line:#e3e3e9;
+ --hot:#c63723;--accent:#e3442d;--action:#cc3823;--on-action:#fff;
+ --lift:0 5px 18px #1d1b300b,0 1px 3px #1d1b3009;
+}
+:root[data-theme=dark]{
+ color-scheme:dark;--surface:#202127;--workspace:#14151a;--dot:#2e3038;--hover:#33343e;
+ --faint:#282930;--ink:#f7f6fa;--muted:#b5b5c2;--line:#3a3b45;--accent:#ff745c;
+ --hot:#ff927e;--tint:#492d2b;--lift:0 6px 20px #0003,0 1px 4px #0002;
+}
+body,header,nav,aside,dialog,.border,.float,#append,.spin,input,select,textarea{
+ background:var(--surface);color:var(--ink);border-color:var(--line)
+}
+button:enabled:hover,.chosen{background:var(--hover)}
+section{background:radial-gradient(var(--dot) .8px,transparent 1px) center/18px 18px,var(--workspace)}
+#scroll,aside,nav{scrollbar-color:var(--line) transparent}
+.float,dialog{box-shadow:var(--lift)}
+dialog::backdrop{background:#0f101963;backdrop-filter:blur(5px)}
+dialog{box-shadow:0 24px 72px #0003;border:1px solid var(--line)}
+#art{box-shadow:0 15px 38px #15132617,0 3px 9px #1513260d,0 0 0 1px #15132609}
+#theme{color:var(--muted);border-radius:50%;width:36px;padding:0;margin-right:6px;flex-shrink:0}
+#theme:hover{color:var(--ink)}
+#saved,p,nav button,.sub small,#labels div{color:var(--muted)}
+#saved{font:400 13px DM;gap:6px}
+#saved[title="Saved on this device"]{color:#247858}
+[data-theme=dark] #saved[title="Saved on this device"]{color:#81dcb4}
+@media(min-width:1050px){#saved[title="Saved on this device"]:after{content:'Saved'}#saved[title="Saving…"]:after{content:'Saving…'}}
+nav .active,nav .active:hover,.dock .chosen,.tabs .chosen,.finish,.sizeChoice[aria-pressed=true]{
+ color:var(--hot);background:var(--tint)
+}
+.red{color:var(--on-action);background:var(--action)}
+.red:enabled:hover{background:#ae2e1d}
+.black{background:var(--ink);color:var(--surface)}
+.black:enabled:hover{background:var(--ink);filter:brightness(.9)}
+.danger,.line .clearPicks{color:var(--hot)}
+.grid .add{background:var(--faint);border-color:var(--line);color:var(--muted)}
+.list .template{border-radius:13px;overflow:hidden}
+.template canvas{border-radius:7px;background:var(--faint)}
+.tabs{background:var(--faint);padding:4px;border-radius:11px}
+.tabs .chosen{background:var(--surface);box-shadow:var(--lift)}
+.meter{height:4px;background:var(--line);border-radius:8px;margin:6px 0 10px}
+.meter div{height:100%;background:var(--accent);border-radius:inherit}
+#upload{border-radius:12px}
+#export{box-shadow:0 3px 8px #cb311821}
+#toast{background:var(--ink);color:var(--surface);width:max-content;max-width:91vw}
+#controls{max-width:calc(100% - 16px)}
+#controls button{flex-shrink:0}
+.sizes{display:grid;gap:8px}
+.sizeChoice{padding:12px;gap:14px;text-align:left;white-space:normal;justify-content:flex-start}
+.sizeChoice[aria-pressed=true]{border-color:var(--accent)}
+.shape{display:grid;place-items:center;width:32px;height:32px;flex:none}
+.shape span{display:block;border-radius:3px;border:2px solid currentColor}
+.sizeText,.exportSummary div{display:grid;gap:3px;flex:1;min-width:0}
+.sizeText strong,.exportSummary strong{font-size:15px}
+.sizeText small,.exportSummary small{font-weight:400;color:var(--muted);font-size:13px}
+.exportSummary{display:flex;align-items:center;gap:14px;background:var(--faint);padding:12px;border-radius:12px}
+.exportSummary strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.exportSummary canvas{width:64px;height:72px;object-fit:contain}
+.exportHint{font-size:14px;color:var(--muted)}
+#body select{max-width:68%;text-overflow:ellipsis}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media(min-width:761px){
+ nav button{font-size:13px}
+ #project span{max-width:min(22vw,340px)}
+}
+@media(max-width:970px){
+ header{padding:0 10px;gap:1px}
+ #theme{margin-right:0;width:31px}
+ #project{min-width:0}
+ #project span{max-width:18vw}
+}
+@media(max-width:760px){
+ #bar button{min-height:38px}
+ #project{margin-left:0;padding:0 3px}
+ #project span{max-width:21vw}
+ #theme svg{width:18px}
+ #preview,#undo,#redo{padding:0 4px}
+ #export{padding:0 9px;margin-left:2px}
+ nav button{min-width:48px;font-size:12px}
+ #controls button{min-width:32px}
+ #controls{justify-content:start}
+ .meter{margin:2px 0 5px}
+ #append{right:-38px;width:32px;min-height:32px}
+}
+@media(max-width:405px){.logo{font-size:0;gap:0}#project span{max-width:22vw}}
+@media(max-width:345px){.logo{display:none}header{padding:0 4px}#project span{max-width:17vw}}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+#panel.grid button:has(canvas){background:#faf8f5}
+#panel.grid button:has(canvas):hover{box-shadow:inset 0 0 0 2px var(--accent)}
+#view{height:auto;object-fit:contain}
+#body .sizeChoice:enabled:hover{background:var(--hover)}
+#body .sizeChoice[aria-pressed=true]:hover{background:var(--tint)}
+#ratio,#count{color:var(--ink)}
+#pop .danger{color:var(--hot)}
