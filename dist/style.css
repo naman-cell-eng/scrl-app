@@ -159,3 +159,13 @@ main:has(aside:not([hidden])) #scroll{bottom:0}
 #upload{padding:0 7px;font-size:14px;gap:6px}
 @media(max-width:1150px){#upload{font-size:13px}#upload svg{width:16px}}
 @media(max-width:760px){.list:has(.tabs){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tabs{grid-column:1/-1}.template{font-size:13px}}
+#panel .line.sub{margin:16px 0 0;gap:3px}
+.line .clearPicks{margin:0;color:#da422e;font-size:13px}
+.pickTip{font-size:13px;line-height:1.35;margin:3px 0 13px}
+.picks button[aria-checked=true]::after{content:"";position:absolute;inset:0;border:3px solid var(--accent);border-radius:inherit;pointer-events:none}
+.picks button img{cursor:pointer}
+.picks strong{width:23px;height:23px;border:2px solid white;background:#0003;pointer-events:none}
+.picks button[aria-checked=true] strong{color:white;background:var(--accent)}
+.picks strong svg{width:15px;height:15px}
+.repeatCount{position:absolute;left:7px;top:7px;color:white;background:#19191dcc;padding:2px 6px;border-radius:6px;font-size:12px}
+@media(max-width:760px){#panel .line.sub{margin:6px 0 0}.pickTip{margin:0 0 8px}.picks strong{width:21px;height:21px;bottom:5px;right:5px}}

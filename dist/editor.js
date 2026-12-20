@@ -99,10 +99,20 @@ function drawSticker(c,l){
  else if(shape==='Smiley'){c.beginPath();c.arc(50,50,46,0,7);c.fill();c.strokeStyle='#242426';path('M34 32V45 M66 32V45 M24 57Q48 95 76 57')}
 }
 // World coordinates are in output pixels. The same layers feed the editor, preview and export.
-function drawLayer(c,l){
+function drawLayer(c,l,editing=false){
  const {x,y,w,h,a}=l;c.save();c.translate(x,y);c.rotate(rad(a));c.translate(-w/2,-h/2);c.globalAlpha=clamp((l.opacity??100)/100,0,1);
  if(l.type==='photo'){
- let im=imgs[l.id];if(im){
+ let im=imgs[l.id];
+ if(!l.id&&editing){
+   const size=Math.min(w,h);
+   c.globalAlpha=1;c.fillStyle='rgba(242,241,237,.86)';c.fillRect(0,0,w,h);
+   c.strokeStyle='#86817b';c.lineWidth=size*.007;c.setLineDash([size*.03,size*.02]);c.strokeRect(1,1,w-2,h-2);
+   c.setLineDash([]);c.translate(w/2,h/2);
+   c.beginPath();c.arc(0,0,size*.105,0,Math.PI*2);c.fillStyle='#fff';c.fill();
+   c.beginPath();c.lineWidth=size*.012;c.strokeStyle='#444';
+   c.moveTo(-size*.049,0);c.lineTo(size*.049,0);c.moveTo(0,-size*.049);c.lineTo(0,size*.049);c.stroke();
+ }
+ if(im){
  const print=l.frame==='print',pad=print?Math.min(w,h)*.043:l.frame==='film'?h*.089:l.frame==='stamp'?Math.min(w,h)*.060:0,iw=w-2*pad,ih=h-pad*2-(print?h*.107:0);
  if(print){c.save();c.fillStyle='#fffdf6';c.shadowColor='#14131355';const k=Math.hypot(c.getTransform().a,c.getTransform().b);c.shadowBlur=28*k;c.shadowOffsetY=10*k;c.fillRect(0,0,w,h);c.restore()}
  clipFrame(c,l,pad,iw,ih);applyLook(c,l);
@@ -119,15 +129,15 @@ function drawLayer(c,l){
  c.restore()
 }
 // Render only one slice at a time to keep memory bounded even for long carousels.
-function render(cv,index,width=W,d=doc){
+function render(cv,index,width=W,d=doc,editing=false){
  const k=width/W;
  if(cv.width!==width||cv.height!==Math.round(d.h*k)){cv.width=width;cv.height=Math.round(d.h*k)}
  const c=cv.getContext('2d');c.setTransform(k,0,0,cv.height/d.h,-index*width,0);
  paintBackground(c,d,index);c.imageSmoothingQuality='high';
- for(const l of d.layers){const r=Math.hypot(l.w,l.h)/2;if(l.x+r>index*W&&l.x-r<(index+1)*W)drawLayer(c,l)}
+ for(const l of d.layers){const r=Math.hypot(l.w,l.h)/2;if(l.x+r>index*W&&l.x-r<(index+1)*W)drawLayer(c,l,editing)}
  return cv
 }
-function paint(){const width=clamp(Math.round(W*scale*2),250,doc.n>10?640:1080);$$('#art canvas').forEach((cv,i)=>render(cv,i,width));position()}
+function paint(){const width=clamp(Math.round(W*scale*2),250,doc.n>10?640:1080);$$('#art canvas').forEach((cv,i)=>render(cv,i,width,doc,true));position()}
 function position(){
  bounds.hidden=!sel||pan;if(bounds.hidden)return;
  Object.assign(bounds.style,{left:(sel.x-sel.w/2)*scale+'px',top:(sel.y-sel.h/2)*scale+'px',width:sel.w*scale+'px',height:sel.h*scale+'px',transform:'rotate('+sel.a+'deg)'});
@@ -198,7 +208,7 @@ function showPanel(){
  [...doc.layers].reverse().forEach(l=>{
  const name=l.type==='photo'?photoName(l.id):l.txt||l.shape;
  const b=button(name,()=>{choose(l);scrollToPoint(l)},l.type==='photo'?null:l.type==='text'?'Text':'Stickers','','border '+(l===sel?'chosen':''));
- if(l.type==='photo'){let im=el('img');im.src=thumbnail(l.id);b.append(im)}
+ if(l.type==='photo'&&l.id){let im=el('img');im.src=thumbnail(l.id);b.append(im)}
  b.append(el('span','',name));if(l.locked)b.insertAdjacentHTML('beforeend',icon('lock'));panel.append(b)})
  }
  if(tool==='Background'){
@@ -209,7 +219,7 @@ function showPanel(){
  if(tool==='Templates')templates()
 }
 function openPanel(name){tool=name;showPanel();if(tool)$('aside').scrollTop=0}
-function photoName(id){return names[base.indexOf(id)]||(isClip(imgs[id])?'Video clip':'Uploaded photo')}
+function photoName(id){if(!id)return 'Empty frame';return names[base.indexOf(id)]||(isClip(imgs[id])?'Video clip':'Uploaded photo')}
 function clearUnused(){
  const unused=Object.keys(library).filter(id=>!doc.layers.some(l=>l.id===id));
  if(!unused.length){notify('All uploaded photos are in use.');return}
@@ -218,19 +228,158 @@ function clearUnused(){
   past=[];future=[];refresh()
  })
 }
+// Empty frames stay in the layer stack, preserving masks, effects and z-order.
+// A filled template can grow by tiling one frame without moving the rest.
+function photoFrames(d){
+  return d.layers.filter(l=>l.type==='photo');
+}
+function frameBox(l){
+  const {x,y,w,h,a}=l;
+  return {x,y,w,h,a};
+}
+function tileBox(box,i,count){
+  const {x,y,w,h,a}=box;
+  const cols=Math.min(count,Math.max(1,Math.round(Math.sqrt(count*w/h))));
+  const rows=Math.ceil(count/cols);
+  const row=Math.floor(i/cols);
+  const across=Math.min(cols,count-row*cols);
+  const width=w/across,height=h/rows;
+  const u=(i%cols+.5)*width-w/2,v=(row+.5)*height-h/2;
+  const c=Math.cos(rad(a)),s=Math.sin(rad(a));
+  return {x:x+u*c-v*s,y:y+u*s+v*c,w:width,h:height,a};
+}
+function tileMembers(d,key){
+  return photoFrames(d).filter(l=>l.tile?.key===key);
+}
+function arrangeTiles(group){
+  const box=group[0].tile.box;
+  group.forEach((l,i)=>{
+    Object.assign(l,group.length===1?box:tileBox(box,i,group.length));
+    if(group.length===1)delete l.tile;
+    else l.tile={key:l.tile.key,box,index:i,count:group.length};
+  });
+}
+// Once the user manually edits the geometry or locks a tile, leave it alone.
+function releaseEditedTiles(d){
+  const keys=new Set(photoFrames(d).filter(l=>l.tile).map(l=>l.tile.key));
+  for(const key of keys){
+    const group=tileMembers(d,key);
+    const edited=group.some((l,i)=>{
+      const t=l.tile;
+      if(l.locked||!t.box||t.index!==i||t.count!==group.length)return true;
+      const expected=tileBox(t.box,i,group.length);
+      return Object.keys(expected).some(k=>!Number.isFinite(expected[k])||Math.abs(expected[k]-l[k])>.001);
+    });
+    if(edited)for(const l of group)delete l.tile;
+  }
+}
+function unsetFrames(d,match){
+  releaseEditedTiles(d);
+  const removed=new Set();
+  for(const l of photoFrames(d)){
+    if(!l.locked&&l.id&&match(l)){
+      l.id=null;
+      removed.add(l);
+    }
+  }
+  for(const key of new Set([...removed].filter(l=>l.tile).map(l=>l.tile.key))){
+    const group=tileMembers(d,key);
+    const keep=group.filter(l=>l.id);
+    if(!keep.length)keep.push(group[0]);
+    d.layers=d.layers.filter(l=>!group.includes(l)||keep.includes(l));
+    arrangeTiles(keep);
+  }
+}
+function fillFrame(l,id){
+  Object.assign(l,{id,zoom:1,dx:0,dy:0});
+  return l;
+}
+function seatPhoto(d,id,preferSample=false,preferred=null){
+  releaseEditedTiles(d);
+  const slots=photoFrames(d).filter(l=>!l.locked);
+  const vacant=slots.includes(preferred)&&!preferred.id?preferred:slots.find(l=>!l.id);
+  const target=vacant||(preferSample&&slots.find(l=>base.includes(l.id)));
+  if(target)return fillFrame(target,id);
+
+  // On a blank carousel, fill unused slides from left to right first.
+  const all=photoFrames(d);
+  for(let i=0;i<d.n;i++){
+    if(all.some(l=>l.x+l.w/2>W*i&&l.x-l.w/2<W*(i+1)))continue;
+    const l=photo(id,W*(i+.5),d.h/2,W,d.h);
+    d.layers.unshift(l);
+    return l;
+  }
+  if(!slots.length||d.layers.length>=500)return null;
+  const host=slots.reduce((best,l)=>l.w*l.h>best.w*best.h?l:best);
+  if(!host.tile){
+    d.nextTile=(Number.isSafeInteger(d.nextTile)?d.nextTile:0)+1;
+    host.tile={key:d.nextTile,box:frameBox(host)};
+  }
+  const group=tileMembers(d,host.tile.key);
+  const extra=fillFrame({...host},id);
+  d.layers.splice(d.layers.indexOf(group.at(-1))+1,0,extra);
+  arrangeTiles([...group,extra]);
+  return extra;
+}
+function togglePicture(id){
+  const matches=photoFrames(doc).filter(l=>l.id===id);
+  if(matches.length&&matches.every(l=>l.locked)){
+    notify('Unlock this photo in Layers to remove it.');return;
+  }
+  const top=$('aside').scrollTop;
+  let placed;
+  commit(()=>{
+    if(matches.length)unsetFrames(doc,l=>l.id===id);
+    else placed=seatPhoto(doc,id,false,sel);
+    sel=null;
+  });
+  if(!matches.length&&!placed)notify('Unlock a frame or add a slide first.');
+  else if(placed)revealFrame(placed);
+  $('aside').scrollTop=top;
+  const current=$$('#panel [role=checkbox]').find(n=>n.dataset.photo===id);
+  current?.focus({preventScroll:true});
+}
+function revealFrame(l){
+  const viewport=scrollBox.getBoundingClientRect(),r=board.getBoundingClientRect();
+  const x=r.left+scale*l.x,y=r.top+scale*l.y;
+  if(x<viewport.left||x>viewport.right||y<viewport.top||y>viewport.bottom)scrollToPoint(l);
+}
 function photosPanel(){
- let upload=button('Upload photos and videos',()=>{replacing=false;$('#files').click()},'upload','Upload photos & videos','btn black');upload.id='upload';
- const title=el('div','line sub');const ids=[...Object.keys(library).reverse(),...base];
- title.append(el('h3','','My photos'),el('small','',ids.length),el('div','spacer'),button('Change thumbnail size',()=>{compact=!compact;showPanel()},'grid'));
- const grid=el('div','grid'+(compact?' compact':''));
- for(let id of ids){
- const b=button(photoName(id),()=>insertPhoto(id)),img=el('img');img.src=thumbnail(id);img.alt=photoName(id);img.draggable=true;
- img.ondragstart=e=>{e.dataTransfer.setData('text/plain',id);e.dataTransfer.effectAllowed='copy'};b.append(img);
- if(isClip(imgs[id]))b.append(el('span','videoTag','Video'));
- if(doc.layers.some(l=>l.id===id))b.insertAdjacentHTML('beforeend','<strong>'+icon('check')+'</strong>');
- grid.append(b)}
- grid.append(button('Add photos',()=>upload.click(),'plus','','add'));panel.append(upload,title,grid);
- if(Object.keys(library).length)panel.append(button('Remove unused uploads',clearUnused,'trash','Remove unused uploads','cleanup'))
+  const upload=button('Upload photos and videos',()=>{replacing=false;$('#files').click()},'upload','Upload photos & videos','btn black');
+  upload.id='upload';
+  const ids=[...Object.keys(library).reverse(),...base];
+  const frames=photoFrames(doc);
+  const count=frames.filter(l=>l.id).length;
+  const title=el('div','line sub');
+  const clear=button('Clear unlocked photos',()=>commit(()=>{
+    unsetFrames(doc,()=>true);sel=null;
+  }),null,'Clear','clearPicks');
+  clear.disabled=!frames.some(l=>l.id&&!l.locked);
+  const status=el('h3','',count+' of '+frames.length+' filled');
+  status.setAttribute('aria-live','polite');
+  title.append(status,el('div','spacer'),clear,button('Change thumbnail size',()=>{compact=!compact;showPanel()},'grid'));
+  const tip=el('p','pickTip',count<frames.length?'Tick a photo to fill an empty frame.':'Untick to replace. Tick another to add.');
+  const grid=el('div','grid picks'+(compact?' compact':''));
+  for(let id of ids){
+    const used=frames.filter(l=>l.id===id);
+    const name=photoName(id)+(base.includes(id)?'':' '+(ids.indexOf(id)+1));
+    const b=button(name,()=>togglePicture(id)),img=el('img');
+    b.dataset.photo=id;
+    b.setAttribute('role','checkbox');
+    b.setAttribute('aria-checked',String(used.length>0));
+    b.title=used.length?'Remove '+name+' from unlocked frames':'Fit '+name+' into the layout';
+    img.src=thumbnail(id);img.alt='';img.draggable=true;
+    img.ondragstart=e=>{e.dataTransfer.setData('text/plain',id);e.dataTransfer.effectAllowed='copy'};
+    b.append(img);
+    if(isClip(imgs[id]))b.append(el('span','videoTag','Video'));
+    if(used.length>1)b.append(el('span','repeatCount','×'+used.length));
+    const check=el('strong');check.setAttribute('aria-hidden','true');
+    if(used.length)check.innerHTML=icon('check');
+    b.append(check);grid.append(b);
+  }
+  grid.append(button('Add photos',()=>upload.click(),'plus','','add'));
+  panel.append(upload,title,tip,grid);
+  if(Object.keys(library).length)panel.append(button('Remove unused uploads',clearUnused,'trash','Remove unused uploads','cleanup'));
 }
 let templateTab='Featured';
 function templates(){
@@ -271,6 +420,10 @@ function insertPhoto(id,p){
 function showTools(){
  controls.hidden=!sel||pan;controls.replaceChildren();if(controls.hidden)return;
  const l=sel;
+ if(!l.locked&&l.type==='photo'&&!l.id){
+ controls.append(button('Choose photo',pickPhoto,'Photos','Choose photo'),button('Upload replacement',()=>{replacing=true;$('#files').click()},'upload'),button('Delete empty frame',remove,'trash','','danger'));
+ return
+ }
  if(!l.locked){
  controls.append(button('Edit',edit,'edit','Edit'));
  if(l.type==='photo')controls.append(button('Replace photo',e=>menu(e.currentTarget,[['Upload replacement',()=>{replacing=true;$('#files').click()},'upload'],['Choose from photos',pickPhoto,'Photos'],['Fill slide',()=>fillPhoto(false),'fit'],['Span carousel',()=>fillPhoto(true),'slides']]),'replace'));
@@ -293,7 +446,7 @@ function arrangeMenu(anchor){
  menu(anchor,[['Bring to front',()=>move(doc.layers.length)],['Move forward',()=>move(i+1)],['Move backward',()=>move(i-1)],['Send to back',()=>move(0)]])
 }
 function edit(){
- if(!sel||sel.locked)return;const l=sel,copy={brightness:100,contrast:100,saturate:100,look:'original',opacity:100,...l};
+ if(!sel||sel.locked)return;if(sel.type==='photo'&&!sel.id)return pickPhoto();const l=sel,copy={brightness:100,contrast:100,saturate:100,look:'original',opacity:100,...l};
  const nodes=[],cv=el('canvas');cv.width=620;cv.height=270;cv.style.cssText='width:100%;height:135px;border-radius:8px;background:#e6e6e8';
  function update(){
  const c=cv.getContext('2d');c.clearRect(0,0,620,270);
@@ -432,7 +585,22 @@ async function importImages(files,p){
  }catch{notify('Unable to open this image. Try another photo.')}finally{URL.revokeObjectURL(url)}
  }
  if(ids.length){
- if(rep)replace(ids[0]);else if(p||ids.length===1)insertPhoto(ids[0],p);else{openPanel('Photos');notify('Choose a photo to add it to the canvas.')}
+ if(rep)replace(ids[0]);
+ else if(p&&ids.length===1)insertPhoto(ids[0],p);
+ else {
+   let last,placed=0;
+   commit(()=>{
+     for(const id of ids){
+       const slot=seatPhoto(doc,id,true,sel);
+       if(slot){last=slot;placed++}
+     }
+     sel=null;
+   });
+   if(tool!=='Photos')openPanel('Photos');
+   $('aside').scrollTop=0;
+   if(last)revealFrame(last);
+   if(placed<ids.length)notify('Some uploads need an unlocked frame or a new slide.');
+ }
  if(tool==='Photos'||tool==='Templates')showPanel();save()
  }
 }
@@ -457,7 +625,7 @@ function validProject(d,lib){
  return d&&Number.isInteger(d.n)&&d.n>0&&d.n<=20&&Object.hasOwn(formats,d.h)&&Number.isInteger(d.h)&&typeof d.name==='string'&&color(d.bg)&&(!d.gradient||color(d.gradient))&&(!d.paper||paperIds.includes(d.paper))&&d.layers.length<=500&&
  Object.entries(lib).every(([k,v])=>/^[a-f0-9-]{36}$/i.test(k)&&(/^data:image\/(png|jpeg);base64,/.test(v)||videoSource(v)))&&
  d.layers.every(l=>[l.x,l.y,l.w,l.h,l.a].every(Number.isFinite)&&l.w>0&&l.h>0&&l.w<=50000&&l.h<=50000&&(
- l.type==='photo'?(base.includes(l.id)||Object.hasOwn(lib,l.id))&&[l.zoom,l.dx,l.dy].every(Number.isFinite):
+ l.type==='photo'?(l.id===null||base.includes(l.id)||Object.hasOwn(lib,l.id))&&[l.zoom,l.dx,l.dy].every(Number.isFinite):
  l.type==='text'?typeof l.txt==='string'&&l.txt.length<=500&&['DM','Ink','Dolce','Georgia','monospace'].includes(l.font)&&color(l.color):
  l.type==='sticker'&&typeof l.shape==='string'&&color(l.color)))
 }
@@ -531,7 +699,7 @@ function exportDialog(i=-1){
  modal('Export carousel',el('p','',doc.n+' slide'+(doc.n===1?'':'s')+' · 1080 × '+doc.h+' px each'),field('Format',format),field('Slides',which),lengthField,hint,btn)
 }
 function help(){
- modal('Using Scrl',el('p','','Upload photos or drag them onto the canvas. Select a layer to move it, drag a corner to resize, or use the round handle to rotate. Double-click to edit.'),
+ modal('Using Scrl',el('p','','Tick photos to fit them into the template. Untick to free a frame. Clear removes all unlocked photos while keeping the design. Drag a photo for free placement.'),el('p','','Upload photos or drag them onto the canvas. Select a layer to move it, drag a corner to resize, or use the round handle to rotate. Double-click to edit.'),
  el('p','','Select a photo and choose Replace to keep its framing or span the carousel. Use Layers to select covered or locked items.'),
  el('p','','Press V to select, H to pan, Delete to remove and Ctrl/⌘ + Z to undo. Use the project menu to download a backup.'),
  el('p','','Export all slides, unzip the file and select the numbered images in order for your Instagram carousel.'))
