@@ -167,3 +167,32 @@ test('tape and caption stay attached to a resized instant print',()=>{
   `);
   assert.deepEqual(result,[true,true]);
 });
+
+test('post sizes match the five output dimensions',()=>{
+ assert.deepEqual(evaluate('return sizes.map(([h])=>[W,h,formats[h]])'),[
+  [1080,1350,'4:5'],[1080,1080,'1:1'],[1080,1440,'3:4'],[1080,1920,'9:16'],[1080,566,'1.91:1']
+ ]);
+ assert.throws(()=>run('setHeight(blank(),0)'),/Unsupported/);
+});
+test('paper templates keep all layers when resizing and switching slide counts',()=>{
+ assert.equal(run(`paperTemplates(base).every(d=>sizes.every(([h])=>{
+   const count=d.layers.length;
+   setHeight(setSlideCount(d,1),h);
+   for(const n of [2,20,1])setSlideCount(d,n);
+   return d.h===h && d.layers.length===count && validProject(d,{}) && d.slideLayout.h===h
+ }))`),true)
+});
+test('export warnings distinguish photos, silent videos and WebM fallback',()=>{
+ assert.match(run("exportAdvice(1350,'jpg',0)"),/Instagram feed/);
+ assert.match(run("exportAdvice(1920,'jpg',1)"),/still frame/);
+ assert.match(run("exportAdvice(1920,'webm',1)"),/Convert to H.264/);
+ assert.match(run("exportAdvice(1920,'mp4',1)"),/Muted video/);
+ assert.doesNotMatch(run("exportAdvice(1920,'mp4',1)"),/WebM/);
+});
+test('background-only checks skip empty frames and respect spanning photos',()=>{
+ assert.deepEqual(evaluate(`const d=blank();
+ d.layers=[photo(null,540,675,1080,1350),photo(base[0],2160,675,2160,1350)];
+ return unusedSlides(d)`),[1]);
+ assert.deepEqual(evaluate(`const d=blank();d.layers=[photo(base[0],1080,675,300,300,45)];
+ return unusedSlides(d)`),[3]);
+});
