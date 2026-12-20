@@ -151,3 +151,11 @@ main:has(aside:not([hidden])) #scroll{bottom:0}
 .cleanup{width:100%;font-weight:400;font-size:13px;color:var(--muted);margin-top:14px}
 .cleanup svg{width:16px}
 @media(max-width:360px){nav{justify-content:flex-start}.logo{font-size:0}.logo img{width:25px}#bar button{font-size:12px;padding:0 5px}}
+.settings{display:grid;max-height:43dvh;gap:11px;overflow:auto;padding:3px 7px 3px 3px;scrollbar-width:thin}
+.tabs{display:flex;gap:2px;justify-content:space-between}
+.tabs button{font-size:13px;min-height:31px;flex:1;min-width:0;padding:0 5px}
+.tabs .chosen{color:#df402a;background:var(--soft)}
+.videoTag{position:absolute;bottom:7px;left:5px;padding:3px 5px;background:#17181abe;font-size:12px;color:white;border-radius:4px}
+#upload{padding:0 7px;font-size:14px;gap:6px}
+@media(max-width:1150px){#upload{font-size:13px}#upload svg{width:16px}}
+@media(max-width:760px){.list:has(.tabs){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tabs{grid-column:1/-1}.template{font-size:13px}}
