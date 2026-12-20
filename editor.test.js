@@ -47,3 +47,73 @@ test('a valid video project can be opened and unrelated URLs cannot',()=>{
   assert.equal(run("videoSource('data:video/mp4;base64,AA==')"),true);
   assert.equal(run("videoSource('https://example.com/file.mp4')"),false);
 });
+
+const evaluate = source => JSON.parse(run('JSON.stringify((()=>{'+source+'})())'));
+
+test('all paper and grid templates can be emptied, saved and refilled without moving decorations',()=>{
+  const result=evaluate(`
+    const examples=[summer(),...paperTemplates(base),...extraTemplates(base)];
+    return examples.map(d=>{
+      const before=JSON.stringify(d.layers);
+      const ids=photoFrames(d).map(l=>l.id);
+      unsetFrames(d,()=>true);
+      const clean=JSON.parse(JSON.stringify(d));
+      const empty=photoFrames(clean).every(l=>l.id===null);
+      if(!empty||!validProject(clean,{}))return d.name;
+      ids.forEach(id=>seatPhoto(clean,id));
+      return JSON.stringify(clean.layers)===before?null:d.name;
+    }).filter(Boolean);
+  `);
+  assert.deepEqual(result,[]);
+});
+test('untick followed by a new tick keeps position, frame, filter and layer order',()=>{
+  const [before,after,other]=evaluate(`
+    const d=paperTemplates(base)[0],l=d.layers[0];
+    Object.assign(l,{zoom:2,dx:.3,dy:-.4,look:'warm',contrast:125});
+    const rest=JSON.stringify(d.layers.slice(1));
+    const expected={...l,id:'photo4',zoom:1,dx:0,dy:0};
+    unsetFrames(d,x=>x===l);
+    seatPhoto(d,'photo4');
+    return [expected,d.layers[0],rest===JSON.stringify(d.layers.slice(1))];
+  `);
+  assert.deepEqual(before,after);assert.ok(other);
+});
+test('full template grows in its existing rotated frame and contracts to the original',()=>{
+  const result=evaluate(`
+    const d=paperTemplates(base)[0],before=JSON.stringify(d.layers);
+    const extra=seatPhoto(d,'photo5');
+    const first=photoFrames(d)[0];
+    const fit=extra.frame===first.frame&&extra.a===first.a&&extra.x!==first.x;
+    unsetFrames(d,l=>l===extra);
+    return [fit,JSON.stringify(d.layers)===before];
+  `);
+  assert.deepEqual(result,[true,true]);
+});
+test('photos uploaded as a batch fill gaps, then sample frames, leaving locked images untouched',()=>{
+  assert.deepEqual(evaluate(`
+    const d=summer(),p=photoFrames(d);
+    p[0].locked=true;
+    unsetFrames(d,l=>l===p[2]||l.locked);
+    seatPhoto(d,'a',true);seatPhoto(d,'b',true);seatPhoto(d,'c',true);
+    return photoFrames(d).map(l=>l.id)
+  `),['coast','b','a','c']);
+});
+test('additional ticks across a blank carousel fill its slides before sharing a frame',()=>{
+  const result=evaluate(`
+    const d=blank();
+    const centers=base.slice(0,3).map(id=>seatPhoto(d,id).x);
+    for(const id of base.slice(3))seatPhoto(d,id);
+    const count=photoFrames(d).length;
+    unsetFrames(d,()=>true);
+    return [centers,count,photoFrames(d).length];
+  `);
+  assert.deepEqual(result,[[540,1620,2700],7,3]);
+});
+test('empty frame placeholders are editor-only and never drawn into preview or download',()=>{
+  const calls=[];
+  context.ghostCtx={save(){},restore(){},translate(){},rotate(){},setLineDash(){},strokeRect(){},beginPath(){},arc(){},fill(){},moveTo(){},lineTo(){},stroke(){},fillRect(){calls.push(1)}};
+  run('drawLayer(ghostCtx,photo(null,540,675,1080,1350))');
+  assert.equal(calls.length,0);
+  run('drawLayer(ghostCtx,photo(null,540,675,1080,1350),true)');
+  assert.equal(calls.length,1);
+});

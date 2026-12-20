@@ -24,6 +24,14 @@ Open the project title menu and choose **Paper demo**. The demo has a separate b
 
 From the repository root on Windows, run `py -m http.server 8080 --bind 127.0.0.1 --directory dist`. On macOS or Linux use `python3` in place of `py`. Open [localhost:8080](http://localhost:8080). A local web server enables reliable browser storage and canvas export. For hosting, serve the contents of `dist/` from a static HTTPS host.
 
+## Pick pictures for a template
+
+Open **Photos** and click anywhere on a thumbnail to tick or untick it. Untick a photo first to free its frame, then tick a different picture to keep the same angle, border and effects. For a fresh selection press **Clear** and tick pictures in the order you want. Empty frames appear only while editing. Clear keeps the photos in your gallery.
+
+If all frames are full, selecting another picture divides a large unlocked frame. Removing that extra picture restores the original frame unless the tiles have been manually rearranged. Repeated photos have a count badge. Unticking one clears all unlocked copies. To replace a single copy, select it on the canvas and use Replace.
+
+Uploads automatically fill empty frames before replacing sample pictures. Drag a gallery photo onto the canvas to place it manually. Press Ctrl+Z to undo.
+
 ## Make a post
 
 1. Choose a template or use the project title menu to start a new carousel.
