@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scrl Studio · Carousel editor</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="assets/logo.svg">
+</head>
+<body>
+<header>
+<div class="logo"><img src="assets/logo.svg" alt="">scrl</div>
+<i></i><button id="project" title="Project menu"><span>Italian Summer</span><b data-i="down"></b></button>
+<b id="saved" title="Saves on this device" data-i="save"></b>
+<div class="spacer"></div>
+<button id="undo" title="Undo (Ctrl + Z)" data-i="undo"></button>
+<button id="redo" title="Redo (Ctrl + Shift + Z)" data-i="redo"></button>
+<i></i>
+<button id="preview" class="btn border"><b data-i="eye"></b><span>Preview</span></button>
+<button id="export" class="btn red"><b data-i="download"></b>Export</button>
+</header>
+<main>
+<nav aria-label="Design tools"></nav>
+<aside hidden><div class="line"><h2></h2><button id="closePanel" title="Close panel" data-i="close"></button></div><div id="panel"></div></aside>
+<section>
+<div id="bar">
+<button id="ratio" class="border"><b data-i="crop"></b><span></span><b data-i="down"></b></button>
+<button id="count" class="border"><b data-i="slides"></b><span></span><b data-i="down"></b></button>
+<div class="spacer"></div>
+<button id="guides" aria-pressed="true">Guides<em></em></button>
+</div>
+<div id="scroll">
+<div id="space">
+<div id="board">
+<div id="labels"></div>
+<div id="art" aria-label="Editable carousel"></div>
+<div id="bounds" hidden><button data-op="scale" class="handle nw"></button><button data-op="scale" class="handle ne"></button><button data-op="scale" class="handle se"></button><button data-op="scale" class="handle sw"></button><button data-op="rotate" class="spin" title="Rotate" data-i="rotate"></button></div>
+<button id="append" data-i="plus" title="Add slide"></button>
+</div></div></div>
+<div id="controls" class="float" hidden></div>
+<div class="dock float">
+<button id="select" class="chosen" title="Select and move (V)" data-i="pointer"></button>
+<button id="pan" title="Pan (H)" data-i="hand"></button><i></i>
+<button id="minus" title="Zoom out" data-i="minus"></button>
+<button id="zoom" title="Zoom to fit"></button>
+<button id="plus" title="Zoom in" data-i="plus"></button><i></i>
+<button id="fit" title="Fit carousel" data-i="fit"></button>
+</div>
+</section>
+</main>
+<div id="pop" class="float" hidden></div>
+<dialog><div class="line"><h2></h2><button id="closeModal" data-i="close" title="Close"></button></div><div id="body"></div></dialog>
+<input hidden type="file" multiple id="files" accept="image/jpeg,image/png,image/webp,image/avif">
+<input hidden type="file" id="open" accept=".scrl,.json">
+<div id="toast" role="status" hidden></div>
+<script src="zip.js"></script><script src="editor.js"></script>
+</body></html>
