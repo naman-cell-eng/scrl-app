@@ -169,3 +169,6 @@ main:has(aside:not([hidden])) #scroll{bottom:0}
 .picks strong svg{width:15px;height:15px}
 .repeatCount{position:absolute;left:7px;top:7px;color:white;background:#19191dcc;padding:2px 6px;border-radius:6px;font-size:12px}
 @media(max-width:760px){#panel .line.sub{margin:6px 0 0}.pickTip{margin:0 0 8px}.picks strong{width:21px;height:21px;bottom:5px;right:5px}}
+.countGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.countGrid button{font-size:16px;min-height:44px}
+.list .template canvas{max-height:210px;object-fit:contain}
