@@ -117,3 +117,53 @@ test('empty frame placeholders are editor-only and never drawn into preview or d
   run('drawLayer(ghostCtx,photo(null,540,675,1080,1350),true)');
   assert.equal(calls.length,1);
 });
+
+test('all designs survive 1, 2 and 20 slides and return to their original layout',()=>{
+  const failures=evaluate(`
+    const cases=[...paperTemplates(base),...extraTemplates(base),summer(),blank()];
+    return cases.filter(d=>{
+      const original=JSON.stringify(d.layers),n=d.n;
+      for(const count of [1,2,20,1,7,2,n]){
+        setSlideCount(d,count);
+        if(!validProject(d,{})||d.n!==count||d.layers.some(l=>l.x<0||l.x>count*W||l.y<0||l.y>d.h))return true;
+      }
+      return JSON.stringify(d.layers)!==original;
+    }).map(d=>d.name)
+  `);
+  assert.deepEqual(failures,[]);
+});
+test('custom 20-slide carousel fits in one post with all photos still editable',()=>{
+  const result=evaluate(`
+    const d={...blank(),n:20};
+    for(let i=0;i<20;i++)d.layers.push(photo(base[i%7],(i+.5)*W,675,W,1350));
+    setSlideCount(d,1);
+    const centers=new Set(d.layers.map(l=>[l.x,l.y].join(':')));
+    const fits=d.layers.every(l=>l.x-l.w/2>=0&&l.y-l.h/2>=0&&l.x+l.w/2<=W&&l.y+l.h/2<=d.h);
+    return [centers.size,d.layers.length,fits];
+  `);
+  assert.deepEqual(result,[20,20,true]);
+});
+test('reflow keeps replacement media, effects, locks and caption edits across save and reload',()=>{
+  assert.equal(run(`(()=>{
+    const d=setSlideCount(summer(),1);
+    d.layers[2].txt='Changed';d.layers[0].locked=true;d.layers[0].contrast=135;
+    fillFrame(d.layers[6],'photo4');
+    const saved=JSON.parse(JSON.stringify(d));
+    for(const count of [2,20,1]){
+      setSlideCount(saved,count);
+      if(saved.layers[2].txt!=='Changed'||!saved.layers[0].locked||saved.layers[0].contrast!==135||saved.layers[6].id!=='photo4')return false;
+    }
+    return true;
+  })()`),true);
+});
+test('invalid counts cannot remove layers',()=>{
+  for(const count of [0,21,2.5])assert.throws(()=>run('setSlideCount(summer(),'+count+')'),/1 to 20/);
+});
+test('tape and caption stay attached to a resized instant print',()=>{
+  const result=evaluate(`
+    const d=setSlideCount(summer(),2);
+    const [p,tape,caption]=d.layers.slice(9);
+    return [Math.abs(tape.y-(p.y-p.h/2))<tape.h,Math.abs(caption.y-p.y)<p.h/2];
+  `);
+  assert.deepEqual(result,[true,true]);
+});

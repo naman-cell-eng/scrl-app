@@ -24,6 +24,12 @@ Open the project title menu and choose **Paper demo**. The demo has a separate b
 
 From the repository root on Windows, run `py -m http.server 8080 --bind 127.0.0.1 --directory dist`. On macOS or Linux use `python3` in place of `py`. Open [localhost:8080](http://localhost:8080). A local web server enables reliable browser storage and canvas export. For hosting, serve the contents of `dist/` from a static HTTPS host.
 
+## One post or multiple slides
+
+New posts start with **one slide**. For an existing project, click the slide count beside the aspect ratio and choose **1** to bring the entire design into one post. Choose any number up to **20** for a carousel. Choosing a template keeps that count. Spare slides are available for additional photos. The **+** control adds a blank slide.
+
+The count picker rearranges layers without deleting them. Check the crops in Preview after resizing a custom layout. Undo restores the previous arrangement. A single slide downloads directly, while multiple slides can be exported as a numbered ZIP.
+
 ## Pick pictures for a template
 
 Open **Photos** and click anywhere on a thumbnail to tick or untick it. Untick a photo first to free its frame, then tick a different picture to keep the same angle, border and effects. For a fresh selection press **Clear** and tick pictures in the order you want. Empty frames appear only while editing. Clear keeps the photos in your gallery.
